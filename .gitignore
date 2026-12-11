@@ -1,0 +1,20 @@
+# Secrets: NEVER commit
+.env
+*.key
+
+# Personal financial records: back these up separately (encrypted), never to GitHub
+data/
+reports/
+*.db
+*.xlsx
+
+# Trained models / caches
+models/
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+.DS_Store
+
+# Kill switch file
+STOP
