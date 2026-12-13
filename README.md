@@ -2,6 +2,20 @@
 
 An ETF trading bot with machine learning that keeps Australian tax records.
 
+## The journey: how I tried to beat the S&P 500 (and lost)
+
+I set out to build an AI trading bot that would beat the market. Here's how that went.
+
+1. **The dream.** I built an ETF bot with 6 strategies and a machine-learning model, hooked it up to a broker, made it keep full Australian tax records and put it on a daily schedule. I felt unstoppable.
+2. **First reality check.** The backtest came back: the model was right about 51% of the time, a coin flip with extra steps. Over 2009–2019, buying the S&P 500 and doing nothing made about **14% a year**. My bot made about **4.5%**.
+3. **Bargaining.** Fine, more models. I tested about 70 variants (linear models, random forests, gradient boosting, ensembles, market-regime detection) plus 50 rounds of automated tuning. The best got about **6% a year**, still less than half the S&P 500.
+4. **Going all in.** If monthly trading is too slow, day trade it. I built a minute-by-minute bot, tried five strategies on ten years of 1-minute data, and tested it properly: settings picked on 2016–2021, pass/fail rules written down first, then one shot at 2022–2026. The best strategy made **+1.1% a year**, the one I'd actually have run made **−0.8%**, and the S&P 500 made **+9.8%**. (That code isn't in this repo.)
+5. **Acceptance.** I joined the long list of people who tried to beat the S&P 500 and got humbled. The bot works exactly as designed; the market is just better at this than me.
+
+**What I took away:** trading costs eat small edges alive, most of the market's gains come while you're holding it rather than while you're cleverly in and out, and an honest backtest is worth more than a bot that claims 50% returns. Index funds remain undefeated. Everything below still works. It just doesn't make money.
+
+## What's in it
+
 - **6 classic strategies:** trend following, momentum, mean reversion, breakout, MACD and Bollinger bands, plus an ensemble that averages them.
 - **A machine-learning model:** gradient-boosted trees that predict which ETFs will beat the others over the next month. It uses about 40 features, including the strategy signals.
 - **An honest walk-forward backtest:** the model is never tested on data it trained on, trading costs are included, and every strategy is compared with simply buying SPY and holding it.
