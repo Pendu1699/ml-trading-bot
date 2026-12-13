@@ -45,6 +45,7 @@ def main(argv=None) -> None:
 
     sub.add_parser("stop", help="create the kill switch: all trading halts")
     sub.add_parser("resume", help="remove the kill switch")
+    sub.add_parser("secure-account", help="switch off margin borrowing and shorting on the broker account")
     sub.add_parser("reset-halt", help="clear a max-drawdown halt after reviewing what happened")
 
     a = ap.parse_args(argv)
@@ -106,6 +107,11 @@ def main(argv=None) -> None:
     elif a.cmd == "resume":
         KILL_SWITCH.unlink(missing_ok=True)
         print("Kill switch removed.")
+    elif a.cmd == "secure-account":
+        from .broker import AlpacaBroker
+        cfg = AlpacaBroker(s).make_cash_only()
+        print(f"{s.mode} account: no_shorting={cfg.get('no_shorting')}, "
+              f"max_margin_multiplier={cfg.get('max_margin_multiplier')}")
     elif a.cmd == "reset-halt":
         from .risk import State
         st = State()

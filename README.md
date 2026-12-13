@@ -16,7 +16,7 @@ An ETF trading bot with machine learning that keeps Australian tax records.
 ## Setup
 
 ```bash
-cd ~/Downloads/trading
+cd ~/trading
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 cp .env.example .env     # then add your Alpaca PAPER keys
@@ -41,6 +41,27 @@ cp .env.example .env     # then add your Alpaca PAPER keys
 ```
 
 `run` is safe to call every day. It picks new targets **monthly**, and on the other days it only finishes any trades still outstanding. Orders sent while the US market is closed queue for the next open (about 1:30am AEDT).
+
+## Runs automatically every day
+
+macOS runs `scripts/daily.sh` at **8:30am** (after the US market closes) via
+`~/Library/LaunchAgents/com.tradebot.daily.plist`. If the Mac is asleep it runs on wake.
+Orders it places queue and fill at the next US open (~1:30am Sydney); the Mac doesn't need to be awake then.
+In paper mode it also commits + pushes `records/paper/` to GitHub. Log: `logs/run.log`.
+
+```bash
+launchctl bootout gui/$(id -u)/com.tradebot.daily     # turn the schedule off
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.tradebot.daily.plist   # back on
+```
+
+## No-debt safety (hard-coded)
+
+- Long-only: the bot only buys with cash it already has and only sells shares it owns. No margin, no shorting, no options, so **the most you can lose is what you put in**.
+- `HARD_MAX_CAPITAL_USD = 1000` in `tradebot/config.py`: `.env` can't raise the bot above this.
+- Every order plan is checked: refuses to sell more than owned or to hold more than the capital limit.
+- Won't trade if cash is negative, any short position exists, or earlier orders are still waiting to fill (no double-buying).
+- **Live mode refuses to trade** unless margin and shorting are switched off on the account: `python -m tradebot secure-account`.
+- Plus: daily loss limit (5%), 20% drawdown halt, kill switch (`python -m tradebot stop`).
 
 ## Going live (only after 1–3 months of paper trading)
 

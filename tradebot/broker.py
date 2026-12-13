@@ -45,6 +45,17 @@ class AlpacaBroker:
     def clock(self) -> dict:
         return self._req("GET", "/v2/clock")
 
+    def open_orders(self) -> list[dict]:
+        return self._req("GET", "/v2/orders", params={"status": "open", "limit": 500})
+
+    def account_config(self) -> dict:
+        return self._req("GET", "/v2/account/configurations")
+
+    def make_cash_only(self) -> dict:
+        """Turn off shorting and borrowing (margin) on the account itself."""
+        return self._req("PATCH", "/v2/account/configurations",
+                         json={"no_shorting": True, "max_margin_multiplier": "1"})
+
     def positions(self) -> dict[str, dict]:
         return {p["symbol"]: p for p in self._req("GET", "/v2/positions")}
 

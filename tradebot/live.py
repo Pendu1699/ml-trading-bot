@@ -1,6 +1,7 @@
 """Daily runner: sync records -> safety checks -> (monthly) new targets -> trade toward targets -> Excel."""
 from __future__ import annotations
 
+import os
 import subprocess
 from datetime import date
 
@@ -14,7 +15,7 @@ from .fx import FxRates
 from .ledger import Ledger
 from .model import load_model, model_age_days, predict_date, train_final
 from .portfolio import pick_weights
-from .risk import State, check
+from .risk import State, check, plan_orders, preflight
 from .strategies import add_strategy_scores
 
 
@@ -63,6 +64,8 @@ def compute_targets(s: Settings) -> tuple[dict, dict]:
 def run(s: Settings, force: bool = False, dry_run: bool = False) -> None:
     broker = AlpacaBroker(s)
     ledger, fx, state = Ledger(), FxRates(), State()
+    if float(os.getenv("MAX_CAPITAL_USD", "0") or 0) > s.max_capital_usd:
+        print(f"NOTE: MAX_CAPITAL_USD is above the hard limit; capped at ${s.max_capital_usd:.0f}")
     print(f"=== {s.mode.upper()} mode | strategy={s.live_strategy} | cap=${s.max_capital_usd:.2f} ===")
     sync_and_report(broker, ledger, fx, s.mode)
 
@@ -87,18 +90,15 @@ def run(s: Settings, force: bool = False, dry_run: bool = False) -> None:
     equity = float(acct["equity"])
     capital = min(equity, s.max_capital_usd)
     positions = broker.positions()
+    problems, warnings = preflight(acct, positions, broker.open_orders(), s.mode)
+    for w in warnings:
+        print(f"WARNING: {w}")
+    if problems:
+        for p in problems:
+            print(f"NOT TRADING: {p}")
+        return
     held = {sym: float(p["market_value"]) for sym, p in positions.items() if sym in s.universe}
-    band = max(s.min_trade_usd, s.drift_band_pct * capital)
-
-    sells, buys = [], []
-    for sym in sorted(set(s.universe) | set(held)):
-        target = targets.get(sym, 0.0) * capital
-        cur = held.get(sym, 0.0)
-        diff = target - cur
-        if target == 0 and cur > 0:
-            sells.append((sym, "close", cur))
-        elif abs(diff) >= band:
-            (buys if diff > 0 else sells).append((sym, "buy" if diff > 0 else "sell", abs(diff)))
+    sells, buys = plan_orders(targets, held, capital, s.min_trade_usd, s.drift_band_pct)
 
     print(f"Equity ${equity:.2f}, capital used ${capital:.2f}, holdings {({k: round(v, 2) for k, v in held.items()})}")
     if not sells and not buys:
@@ -121,8 +121,10 @@ def run(s: Settings, force: bool = False, dry_run: bool = False) -> None:
     if clock.get("is_open") and submitted:
         broker.wait_for([x["order_id"] for x in submitted if x["order_id"]])
 
+    # Buy only with real cash (never buying power / margin), and never past the capital limit
     cash = float(broker.account().get("cash", 0))
-    budget = max(0.0, min(cash, capital) * 0.99)
+    room = capital - (sum(held.values()) - sum(a for _, _, a in sells))
+    budget = max(0.0, min(cash, room) * 0.99)
     total_buy = sum(a for _, _, a in buys)
     scale = min(1.0, budget / total_buy) if total_buy else 0.0
     for sym, _, amt in buys:
@@ -148,6 +150,8 @@ def status(s: Settings) -> None:
     for sym, p in broker.positions().items():
         print(f"  {sym:6s} qty {float(p['qty']):.6f}  value ${float(p['market_value']):.2f}  "
               f"P/L ${float(p['unrealized_pl']):.2f}")
+    print(f"Margin multiplier {a.get('multiplier')}x | shorting enabled: {a.get('shorting_enabled')} | "
+          f"open orders: {len(broker.open_orders())} | bot capital cap ${s.max_capital_usd:.0f}")
     st = State().mode(s.mode)
     print(f"Targets ({st.get('targets_date', 'never')}): {st.get('targets', {})}")
     if st.get("halted"):

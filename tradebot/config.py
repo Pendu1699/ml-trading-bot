@@ -21,6 +21,10 @@ KILL_SWITCH = ROOT / "STOP"  # create a file called STOP in the project folder t
 
 LIVE_CONFIRM_PHRASE = "I-ACCEPT-REAL-MONEY-RISK"
 
+# HARD LIMIT written into the code: no .env setting can raise the bot above this.
+# To change it you must edit this line on purpose.
+HARD_MAX_CAPITAL_USD = 1000.0
+
 # Broad, liquid ETFs: asset classes and sectors. Using ETFs (not hand-picked
 # winning stocks) keeps the backtest honest: no survivorship bias.
 DEFAULT_UNIVERSE = [
@@ -62,7 +66,8 @@ class Settings:
     # Live / paper trading
     mode: str = field(default_factory=lambda: _env("TRADING_MODE", "paper").lower())
     live_strategy: str = field(default_factory=lambda: _env("LIVE_STRATEGY", "ml"))
-    max_capital_usd: float = field(default_factory=lambda: float(_env("MAX_CAPITAL_USD", "100")))
+    max_capital_usd: float = field(
+        default_factory=lambda: min(float(_env("MAX_CAPITAL_USD", "100")), HARD_MAX_CAPITAL_USD))
     max_daily_loss_pct: float = 0.05   # stop trading for the day after a 5% daily loss
     max_drawdown_pct: float = 0.20     # halt completely after a 20% fall from peak (manual reset)
     min_trade_usd: float = 2.0         # ignore trades smaller than this
