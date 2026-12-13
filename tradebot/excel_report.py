@@ -107,3 +107,16 @@ def _format(ws) -> None:
                 c.number_format = "#,##0.00" if is_money and "per_usd" not in header else "0.000000"
             if ws.title == "Notes":
                 c.alignment = Alignment(wrap_text=True, vertical="top")
+
+
+def export_paper_log(ledger: Ledger, out_dir: Path) -> None:
+    """Plain CSV log of PAPER activity, kept in git so it's visible on GitHub.
+
+    Live (real money) records are never written here: they stay in data/ and reports/.
+    """
+    out_dir.mkdir(parents=True, exist_ok=True)
+    trades = ledger.df("trades", "paper").drop(columns=["raw_json"])
+    trades.sort_values("executed_at_utc").to_csv(out_dir / "trades.csv", index=False)
+    income = ledger.df("income", "paper").drop(columns=["raw_json"])
+    income.sort_values("date").to_csv(out_dir / "dividends_fees.csv", index=False)
+    ledger.df("decisions", "paper").to_csv(out_dir / "decisions.csv", index=False)

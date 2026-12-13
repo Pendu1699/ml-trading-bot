@@ -8,7 +8,7 @@ from datetime import date
 from .broker import AlpacaBroker
 from .config import ROOT, Settings
 from .data import load_prices
-from .excel_report import build_report
+from .excel_report import build_report, export_paper_log
 from .features import build_panel
 from .fx import FxRates
 from .ledger import Ledger
@@ -28,6 +28,8 @@ def git_commit() -> str:
 def sync_and_report(broker: AlpacaBroker, ledger: Ledger, fx: FxRates, mode: str) -> None:
     n = ledger.sync_alpaca(broker.activities(), mode, fx)
     path = build_report(ledger, mode)
+    if mode == "paper":
+        export_paper_log(ledger, ROOT / "records" / "paper")
     print(f"Records synced ({n} new). Excel updated: {path}")
 
 

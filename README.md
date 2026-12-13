@@ -49,6 +49,10 @@ cp .env.example .env     # then add your Alpaca PAPER keys
 3. Keep `MAX_CAPITAL_USD=100`. The bot never uses more than this, whatever the account balance.
 4. Record every bank → broker transfer in AUD with `add-cash`. Alpaca's own deposits sync automatically in USD.
 
+## Paper trading log on GitHub
+
+In paper mode, every `run` also writes `records/paper/` (trades.csv, decisions.csv, dividends_fees.csv). Commit and push it to keep a visible history on GitHub. **Live (real money) records are never written there:** they stay in `data/` and `reports/`, which are kept out of git.
+
 ## Tax records (Australia)
 
 Everything is stored in `data/ledger.db`, and `reports/tax_records_<mode>.xlsx` is rebuilt after every run. The workbook has these sheets:
