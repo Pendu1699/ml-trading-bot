@@ -1,1 +1,2 @@
 id,mode,broker,date,symbol,kind,amount_usd,aud_per_usd,fx_date,fx_source,description
+20261214000000000::33758d4b-dcd5-4a33-9627-2d001ec87a5e,paper,alpaca,2026-12-14,,fee,-0.01,1.539882968894364,2026-12-11,RBA F11.1,CAT fee for proceed of 3 trades on 2026-12-14 by PA3K2BCTX
